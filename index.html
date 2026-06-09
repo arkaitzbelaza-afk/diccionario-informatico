@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diccionario Informático del Aula</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f4f8;
+            color: #2d3748;
+            font-size: 18px;
+        }
+
+        header {
+            background: #2b6cb0;
+            color: white;
+            padding: 18px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+        header p { font-size: 15px; opacity: 0.85; }
+
+        .container { max-width: 860px; margin: 32px auto; padding: 0 20px; }
+
+        .filtros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .filtro-btn {
+            padding: 8px 18px;
+            border: 2px solid #2b6cb0;
+            border-radius: 20px;
+            background: white;
+            color: #2b6cb0;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .filtro-btn.activo, .filtro-btn:hover {
+            background: #2b6cb0;
+            color: white;
+        }
+
+        .cat-titulo {
+            font-size: 18px;
+            font-weight: bold;
+            color: #4a5568;
+            margin: 30px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .termino-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+
+        .termino-nombre {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2b6cb0;
+            margin-bottom: 14px;
+        }
+
+        .cat-badge {
+            display: inline-block;
+            background: #e2e8f0;
+            color: #4a5568;
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+            font-weight: normal;
+            vertical-align: middle;
+        }
+
+        label.lbl-def {
+            display: block;
+            font-size: 15px;
+            color: #718096;
+            margin-bottom: 8px;
+        }
+
+        textarea.txt-def {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 17px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 90px;
+            color: #2d3748;
+            transition: border-color 0.2s;
+        }
+        textarea.txt-def:focus { outline: none; border-color: #2b6cb0; }
+        textarea.txt-def.escrita { border-color: #3182ce; background: #ebf8ff; }
+
+        .acciones {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-revelar {
+            background: #f6ad55;
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-revelar:hover { background: #ed8936; }
+
+        .guardado-msg {
+            font-size: 14px;
+            color: #38a169;
+            display: none;
+        }
+
+        .def-oficial {
+            display: none;
+            background: #f0fff4;
+            border-left: 4px solid #38a169;
+            border-radius: 0 10px 10px 0;
+            padding: 14px 18px;
+            margin-top: 14px;
+            font-size: 17px;
+            color: #276749;
+            line-height: 1.5;
+        }
+        .def-oficial.visible { display: block; }
+        .def-oficial strong { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; color: #38a169; }
+
+        .progreso {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .progreso-texto { font-size: 16px; color: #4a5568; }
+        .progreso-barra-fondo {
+            flex: 1;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progreso-barra {
+            height: 100%;
+            background: #48bb78;
+            border-radius: 10px;
+            transition: width 0.4s;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📖 Diccionario Informático del Aula</h1>
+    <p>Escribe tu definición de cada término y luego revela la oficial para comparar.</p>
+</header>
+
+<div class="container">
+
+    <div class="progreso">
+        <div class="progreso-texto">Términos definidos: <strong id="num-def">0</strong> / <strong id="num-total">0</strong></div>
+        <div class="progreso-barra-fondo">
+            <div class="progreso-barra" id="barra-progreso" style="width:0%"></div>
+        </div>
+    </div>
+
+    <div class="filtros" id="filtros"></div>
+
+    <div id="contenido"></div>
+
+</div>
+
+<script>
+const TERMINOS = [
+    // Hardware
+    { t: "Ordenador / PC",      c: "Hardware", o: "Máquina electrónica que procesa información y ejecuta programas." },
+    { t: "Pantalla / Monitor",  c: "Hardware", o: "Dispositivo que muestra la información del ordenador visualmente." },
+    { t: "Teclado",             c: "Hardware", o: "Periférico con teclas para escribir y dar órdenes al ordenador." },
+    { t: "Ratón",               c: "Hardware", o: "Dispositivo que controla el cursor en la pantalla." },
+    { t: "Impresora",           c: "Hardware", o: "Máquina que traslada documentos digitales al papel." },
+    { t: "Altavoces",           c: "Hardware", o: "Dispositivos que reproducen el sonido del ordenador." },
+    { t: "Micrófono",           c: "Hardware", o: "Dispositivo que capta el sonido y lo convierte en señal digital." },
+    { t: "Webcam",              c: "Hardware", o: "Cámara conectada al ordenador para hacer videollamadas." },
+    { t: "USB / Pendrive",      c: "Hardware", o: "Dispositivo pequeño para guardar y transportar archivos fácilmente." },
+    { t: "Disco duro",          c: "Hardware", o: "Componente donde se guarda toda la información del ordenador de forma permanente." },
+    { t: "RAM / Memoria",       c: "Hardware", o: "Memoria temporal que usa el ordenador mientras trabaja. Cuanta más RAM, más fluido va." },
+    { t: "Procesador / CPU",    c: "Hardware", o: "El 'cerebro' del ordenador. Ejecuta todas las instrucciones y cálculos." },
+    { t: "Tarjeta gráfica",     c: "Hardware", o: "Componente que genera las imágenes que vemos en pantalla." },
+    { t: "Auriculares",         c: "Hardware", o: "Dispositivo para escuchar audio de forma privada." },
+    { t: "Escáner",             c: "Hardware", o: "Dispositivo que convierte documentos físicos en archivos digitales." },
+    { t: "Router",              c: "Hardware", o: "Aparato que distribuye la conexión a internet en casa o en la oficina." },
+
+    // Sistema operativo
+    { t: "Sistema operativo",     c: "Sistema operativo", o: "Programa principal que controla el ordenador. Ejemplos: Windows, macOS, Linux." },
+    { t: "Escritorio",            c: "Sistema operativo", o: "Pantalla principal que vemos al encender el ordenador, desde donde accedemos a todo." },
+    { t: "Barra de tareas",       c: "Sistema operativo", o: "Franja en el borde de la pantalla con acceso rápido a programas y configuración." },
+    { t: "Icono",                 c: "Sistema operativo", o: "Imagen pequeña que representa un programa, archivo o carpeta." },
+    { t: "Ventana",               c: "Sistema operativo", o: "Marco en pantalla donde se muestra un programa o archivo abierto." },
+    { t: "Carpeta",               c: "Sistema operativo", o: "Espacio virtual para organizar y guardar archivos juntos, como una carpeta física." },
+    { t: "Archivo",               c: "Sistema operativo", o: "Documento guardado en el ordenador: puede ser texto, foto, música, vídeo..." },
+    { t: "Papelera de reciclaje", c: "Sistema operativo", o: "Zona donde van los archivos eliminados antes de borrarlos definitivamente." },
+    { t: "Acceso directo",        c: "Sistema operativo", o: "Enlace rápido a un programa o archivo sin moverlo de su ubicación original." },
+    { t: "Panel de control",      c: "Sistema operativo", o: "Zona del sistema donde se configura el ordenador: pantalla, sonido, red..." },
+    { t: "Actualización",         c: "Sistema operativo", o: "Mejora que se instala en un programa para corregir errores o añadir funciones." },
+    { t: "Bloqueo de pantalla",   c: "Sistema operativo", o: "Función que protege el ordenador cuando no se usa, requiriendo contraseña para volver." },
+
+    // Internet y navegación
+    { t: "Internet",                c: "Internet y navegación", o: "Red mundial de ordenadores conectados que permite compartir y acceder a información de todo el mundo." },
+    { t: "Navegador",               c: "Internet y navegación", o: "Programa para acceder a páginas web. Ejemplos: Chrome, Firefox, Edge." },
+    { t: "Página web",              c: "Internet y navegación", o: "Documento accesible por internet con texto, imágenes y enlaces." },
+    { t: "URL / Dirección web",     c: "Internet y navegación", o: "Dirección única de una página web. Empieza por 'https://' seguido del nombre de la web." },
+    { t: "Buscador",                c: "Internet y navegación", o: "Herramienta para encontrar información en internet. El más conocido es Google." },
+    { t: "WiFi",                    c: "Internet y navegación", o: "Tecnología que permite conectarse a internet sin cables." },
+    { t: "Nube",                    c: "Internet y navegación", o: "Servicio para guardar archivos en internet y acceder desde cualquier dispositivo." },
+    { t: "Descarga / Subida",       c: "Internet y navegación", o: "Descarga: copiar un archivo de internet a tu ordenador. Subida: enviar tu archivo a internet." },
+    { t: "Marcadores / Favoritos",  c: "Internet y navegación", o: "Lista de páginas web guardadas en el navegador para acceder rápidamente." },
+    { t: "Pestaña",                 c: "Internet y navegación", o: "Cada página web abierta dentro del mismo navegador, representada en la barra superior." },
+    { t: "Historial de navegación", c: "Internet y navegación", o: "Registro de todas las páginas web que hemos visitado." },
+    { t: "Cookies",                 c: "Internet y navegación", o: "Pequeños archivos que las webs guardan en tu ordenador para recordar tus preferencias." },
+    { t: "Servidor",                c: "Internet y navegación", o: "Ordenador potente que almacena páginas web y las envía cuando las solicitamos." },
+    { t: "Ancho de banda",          c: "Internet y navegación", o: "Cantidad de datos que puede transmitir una conexión a internet. A mayor ancho de banda, más velocidad." },
+    { t: "VPN",                     c: "Internet y navegación", o: "Red privada virtual que protege nuestra conexión a internet, ocultando nuestra ubicación." },
+
+    // Correo y comunicación
+    { t: "Correo electrónico",   c: "Correo y comunicación", o: "Sistema para enviar y recibir mensajes a través de internet. Similar al correo postal pero digital." },
+    { t: "Bandeja de entrada",   c: "Correo y comunicación", o: "Carpeta donde se reciben los correos electrónicos nuevos." },
+    { t: "Spam / Correo basura", c: "Correo y comunicación", o: "Correos no deseados o publicitarios que recibimos sin haberlos pedido." },
+    { t: "Adjunto",              c: "Correo y comunicación", o: "Archivo (foto, documento...) que se envía junto a un correo electrónico." },
+    { t: "Videollamada",         c: "Correo y comunicación", o: "Comunicación en tiempo real con imagen y sonido a través de internet. Ejemplos: WhatsApp, Zoom." },
+    { t: "Chat",                 c: "Correo y comunicación", o: "Conversación escrita en tiempo real a través de internet o una aplicación." },
+    { t: "Red social",           c: "Correo y comunicación", o: "Plataforma para conectar con otras personas y compartir contenido. Ejemplos: Facebook, Instagram." },
+    { t: "Perfil",               c: "Correo y comunicación", o: "Página personal con nuestra información en una red social o aplicación." },
+    { t: "Notificación",         c: "Correo y comunicación", o: "Aviso que nos manda una app o web cuando ocurre algo nuevo que debemos ver." },
+    { t: "Grupo / Canal",        c: "Correo y comunicación", o: "Espacio compartido en una app donde varias personas se comunican juntas." },
+
+    // Programas y apps
+    { t: "Programa / Software",       c: "Programas y apps", o: "Conjunto de instrucciones que hace que el ordenador realice tareas concretas." },
+    { t: "Aplicación / App",          c: "Programas y apps", o: "Programa diseñado para una tarea concreta, especialmente en móvil. Ejemplos: WhatsApp, Maps." },
+    { t: "Instalación",               c: "Programas y apps", o: "Proceso de añadir un programa nuevo al ordenador o móvil para poder usarlo." },
+    { t: "Licencia",                  c: "Programas y apps", o: "Permiso legal para usar un programa. Puede ser gratuita, de pago o de código abierto." },
+    { t: "App Store / Tienda de apps",c: "Programas y apps", o: "Tienda digital oficial para descargar e instalar aplicaciones de forma segura." },
+    { t: "Procesador de texto",       c: "Programas y apps", o: "Programa para escribir y editar documentos de texto. Ejemplos: Microsoft Word, Google Docs." },
+    { t: "Hoja de cálculo",           c: "Programas y apps", o: "Programa para trabajar con números, tablas y fórmulas. Ejemplos: Excel, Google Sheets." },
+    { t: "Presentación",              c: "Programas y apps", o: "Programa para crear diapositivas visuales. Ejemplos: PowerPoint, Google Slides." },
+
+    // Otros conceptos
+    { t: "Bluetooth",              c: "Otros conceptos", o: "Tecnología para conectar dispositivos a corta distancia sin cables. Ejemplo: auriculares inalámbricos." },
+    { t: "Código QR",              c: "Otros conceptos", o: "Imagen cuadrada con información codificada que se lee con la cámara del móvil." },
+    { t: "Inteligencia Artificial",c: "Otros conceptos", o: "Tecnología que permite a los ordenadores aprender, razonar y tomar decisiones de forma autónoma." },
+    { t: "Digitalización",         c: "Otros conceptos", o: "Convertir información o procesos del mundo físico al formato digital." },
+    { t: "Streaming",              c: "Otros conceptos", o: "Ver vídeos o escuchar música en tiempo real sin descargarlos. Ejemplos: Netflix, Spotify, YouTube." },
+    { t: "Almacenamiento online",  c: "Otros conceptos", o: "Guardar archivos en internet en lugar de en el propio dispositivo. Ejemplos: Google Drive, Dropbox." },
+];
+
+const TOTAL = TERMINOS.length;
+let categoriaActiva = "Todas";
+
+document.getElementById('num-total').textContent = TOTAL;
+
+// ===== GUARDAR / CARGAR EN LOCALSTORAGE =====
+function guardarDef(termino, texto) {
+    const datos = cargarTodas();
+    datos[termino] = texto;
+    localStorage.setItem('diccionario-aula', JSON.stringify(datos));
+    actualizarProgreso();
+}
+
+function cargarTodas() {
+    try { return JSON.parse(localStorage.getItem('diccionario-aula')) || {}; } catch { return {}; }
+}
+
+function actualizarProgreso() {
+    const datos = cargarTodas();
+    const n = Object.values(datos).filter(v => v.trim().length > 0).length;
+    document.getElementById('num-def').textContent = n;
+    document.getElementById('barra-progreso').style.width = Math.round(n / TOTAL * 100) + '%';
+}
+
+// ===== RENDER =====
+function render() {
+    const datos = cargarTodas();
+    const cats = [...new Set(TERMINOS.map(t => t.c))];
+
+    // Filtros
+    const filtrosEl = document.getElementById('filtros');
+    filtrosEl.innerHTML = '';
+    ['Todas', ...cats].forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'filtro-btn' + (cat === categoriaActiva ? ' activo' : '');
+        btn.textContent = cat;
+        btn.onclick = () => { categoriaActiva = cat; render(); };
+        filtrosEl.appendChild(btn);
+    });
+
+    // Tarjetas
+    const filtrados = categoriaActiva === 'Todas' ? TERMINOS : TERMINOS.filter(t => t.c === categoriaActiva);
+    let html = '';
+    let catActual = '';
+
+    filtrados.forEach(item => {
+        const key = item.t;
+        const defGuardada = datos[key] || '';
+
+        if (item.c !== catActual) {
+            catActual = item.c;
+            html += `<div class="cat-titulo">${catActual}</div>`;
+        }
+
+        html += `
+        <div class="termino-card">
+            <div class="termino-nombre">${esc(item.t)} <span class="cat-badge">${item.c}</span></div>
+            <label class="lbl-def">¿Qué significa para ti?</label>
+            <textarea class="txt-def${defGuardada ? ' escrita' : ''}"
+                data-termino="${esc(key)}"
+                placeholder="Escribe aquí tu definición con tus propias palabras..."
+            >${esc(defGuardada)}</textarea>
+            <div class="acciones">
+                <button class="btn-revelar" onclick="toggleOficial(this)">🔍 Revelar definición oficial</button>
+                <span class="guardado-msg">✅ Guardado</span>
+            </div>
+            <div class="def-oficial">
+                <strong>Definición oficial</strong>${esc(item.o)}
+            </div>
+        </div>`;
+    });
+
+    document.getElementById('contenido').innerHTML = html;
+
+    // Eventos de escritura en los textarea
+    document.querySelectorAll('.txt-def').forEach(ta => {
+        ta.addEventListener('input', () => {
+            const termino = ta.dataset.termino;
+            guardarDef(termino, ta.value);
+            ta.classList.toggle('escrita', ta.value.trim().length > 0);
+            const msg = ta.closest('.termino-card').querySelector('.guardado-msg');
+            msg.style.display = 'inline';
+            clearTimeout(ta._timer);
+            ta._timer = setTimeout(() => { msg.style.display = 'none'; }, 1500);
+        });
+    });
+
+    actualizarProgreso();
+}
+
+function toggleOficial(btn) {
+    const def = btn.closest('.termino-card').querySelector('.def-oficial');
+    const visible = def.classList.toggle('visible');
+    btn.textContent = visible ? '🙈 Ocultar definición oficial' : '🔍 Revelar definición oficial';
+}
+
+function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+render();
+</script>
+</body>
+</html>
